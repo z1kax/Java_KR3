@@ -71,3 +71,50 @@ graph TD
     AllGreen -- Нет --> AddCase[Добавить следующий случай]
     AddCase --> WriteTest
 ```
+
+## ПР15:
+
+```mermaid
+classDiagram
+    class NotificationService {
+        -ChannelFactory factory
+        +notify(NotificationRequest) NotificationResult
+    }
+    class ChannelFactory {
+        +get(ChannelType) NotificationChannel
+    }
+    class NotificationChannel {
+        <<interface>>
+        +getType() ChannelType
+        +supports(NotificationRequest) boolean
+        +send(NotificationRequest) NotificationResult
+    }
+    class EmailChannel
+    class SmsChannel
+    class InternalChannel
+    class NotificationRequest {
+        +int MAX_MESSAGE_LENGTH
+        -ChannelType type
+        -String recipient
+        -String message
+    }
+    NotificationService --> ChannelFactory
+    ChannelFactory --> NotificationChannel
+    NotificationChannel <|.. EmailChannel
+    NotificationChannel <|.. SmsChannel
+    NotificationChannel <|.. InternalChannel
+    NotificationService --> NotificationRequest
+```
+
+```mermaid
+graph TD
+    Start([Начало]) --> Req[Получить NotificationRequest]
+    Req --> A1[TODO A1: Проверить recipient не пуст, message 1..45 символов]
+    A1 --> Pick[Выбрать NotificationChannel через ChannelFactory]
+    Pick --> Sup{Канал поддерживает адресата?}
+    Sup -- Да --> Send[Отправить через общий интерфейс]
+    Sup -- Нет --> Err[Вернуть ошибку валидации]
+    Send --> Res[Зафиксировать NotificationResult]
+    Res --> End([Завершение])
+    Err --> End
+```
