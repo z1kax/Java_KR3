@@ -118,3 +118,58 @@ graph TD
     Res --> End([Завершение])
     Err --> End
 ```
+
+## ПР16:
+
+```mermaid
+classDiagram
+    class BatchProcessor {
+        -ExecutorService executor
+        -DocumentProcessor processor
+        +processAll(List~Document~) BatchResult
+        +isShutdown() boolean
+    }
+    class DocumentProcessor {
+        +int MIN_DOCUMENT_LENGTH
+        +process(Document) ProcessingResult
+    }
+    class BatchResult {
+        -AtomicInteger successCount
+        -ConcurrentHashMap errors
+        +registerSuccess()
+        +registerError(String, String)
+        +getSuccessCount() int
+        +getErrorCount() int
+    }
+    class Document {
+        -String id
+        -String content
+        +getLength() int
+    }
+    class ProcessingResult {
+        -String documentId
+        -boolean success
+        -String message
+    }
+    BatchProcessor --> DocumentProcessor : uses
+    BatchProcessor --> BatchResult : returns
+    DocumentProcessor --> Document : processes
+    DocumentProcessor --> ProcessingResult : returns
+```
+
+```mermaid
+graph TD
+    Start(["Начало"]) --> Get["Получить список документов"]
+    Get --> Pool["Создать фиксированный пул 1..8"]
+    Pool --> A1["TODO A1: Создать Callable для каждого документа"]
+    A1 --> Submit["Отправить задачи в ExecutorService"]
+    Submit --> Futures["Получить результаты Future"]
+    Futures --> Loop{"Задача завершилась успешно?"}
+    Loop -->|"Да"| Reg["Безопасно обновить агрегаты: successCount.incrementAndGet()"]
+    Loop -->|"Нет"| Err["Зафиксировать ошибку конкретного документа: errors.put"]
+    Reg --> More{"Ещё результаты?"}
+    Err --> More
+    More -->|"Да"| Futures
+    More -->|"Нет"| Shutdown["Закрыть пул в finally: executor.shutdown()"]
+    Shutdown --> End(["Завершение"])
+```
